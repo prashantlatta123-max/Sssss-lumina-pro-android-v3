@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Lumina Pro Studio — Photo Editor</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Glass Bar -->
+    <header class="top-bar glass">
+      <div class="brand-group">
+        <button id="btnOpen" class="icon-btn accent-soft" title="Open Photo" aria-label="Open Photo">
+          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+        <div class="brand-meta">
+          <span class="brand-title">Lumina Pro</span>
+          <span id="statusBadge" class="status-badge">Studio Ready</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnUndo" class="icon-btn" title="Undo" disabled aria-label="Undo">
+          <svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+        </button>
+        <button id="btnRedo" class="icon-btn" title="Redo" disabled aria-label="Redo">
+          <svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>
+        </button>
+        <button id="btnHistogram" class="icon-btn" title="RGB Histogram" aria-label="Toggle Histogram">
+          <svg viewBox="0 0 24 24"><path d="M3 18h18v2H3v-2zm2-2h2V9H5v7zm4 0h2V5H9v11zm4 0h2v-5h-2v5zm4 0h2V8h-2v8z"/></svg>
+        </button>
+        <button id="btnSplit" class="icon-btn" title="Split Compare" aria-label="Toggle Split Compare">
+          <svg viewBox="0 0 24 24"><path d="M11 2h2v20h-2V2zm-2 4H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h4v-2H5V8h4V6zm10 0h-4v2h4v8h-4v2h4c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>
+        </button>
+        <button id="btnCompareHold" class="icon-btn" title="Hold to Compare" aria-label="Hold to Compare">
+          <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+        </button>
+        <button id="btnExport" class="pill-btn primary">Export</button>
+      </div>
+    </header>
+
+    <!-- Main Canvas Viewport -->
+    <main id="viewport" class="viewport">
+      <!-- Empty Dropzone -->
+      <div id="emptyState" class="empty-state glass">
+        <div class="empty-icon">✦</div>
+        <h1>Lumina Pro Studio</h1>
+        <p>DSLR 3D Portrait Bokeh, Hair-Level Edge Matting, HSL Mixer, Tone Curves &amp; Selective Masking</p>
+        <div class="empty-actions">
+          <button id="btnHeroUpload" class="pill-btn primary lg">Open Photo</button>
+          <button id="btnLoadSample" class="pill-btn ghost lg">Load Sample Portrait</button>
+        </div>
+      </div>
+
+      <!-- Canvas Stage -->
+      <div id="stageWrap" class="stage-wrap hidden">
+        <canvas id="mainCanvas"></canvas>
+        <canvas id="overlayCanvas" class="overlay-canvas"></canvas>
+
+        <!-- Focus Reticle -->
+        <div id="focusReticle" class="focus-reticle hidden">
+          <span class="reticle-ring"></span>
+          <span id="reticleLabel" class="reticle-label">AF-LOCK</span>
+        </div>
+
+        <!-- Split Compare Divider -->
+        <div id="splitLine" class="split-line hidden">
+          <div class="split-handle">⇆</div>
+          <span class="split-tag before">BEFORE</span>
+          <span class="split-tag after">AFTER</span>
+        </div>
+
+        <!-- Live RGB Histogram -->
+        <div id="histogramBox" class="histogram-box glass hidden">
+          <canvas id="histCanvas" width="180" height="68"></canvas>
+        </div>
+
+        <!-- Floating Processing Toast -->
+        <div id="toast" class="toast glass hidden">Processing...</div>
+      </div>
+    </main>
+
+    <!-- Contextual Control Panel -->
+    <section id="controlPanel" class="control-panel glass">
+      <!-- Panel Content Injected / Switched by Tab -->
+      <div id="panelPresets" class="panel-view active">
+        <div class="preset-strip" id="presetStrip"></div>
+      </div>
+
+      <div id="panelLight" class="panel-view">
+        <div class="slider-grid" id="lightSliders"></div>
+      </div>
+
+      <div id="panelColor" class="panel-view">
+        <div class="slider-grid" id="colorSliders"></div>
+      </div>
+
+      <div id="panelHSL" class="panel-view">
+        <div class="hsl-bands" id="hslBands"></div>
+        <div class="slider-grid compact" id="hslSliders"></div>
+      </div>
+
+      <div id="panelCurves" class="panel-view">
+        <div class="curve-toolbar">
+          <div class="seg-group" id="curveChannels">
+            <button class="seg-btn active" data-ch="rgb">RGB</button>
+            <button class="seg-btn" data-ch="r" style="--dot:#ff5252">R</button>
+            <button class="seg-btn" data-ch="g" style="--dot:#4caf50">G</button>
+            <button class="seg-btn" data-ch="b" style="--dot:#448aff">B</button>
+          </div>
+          <div class="curve-presets">
+            <button class="mini-pill" data-cpreset="linear">Reset</button>
+            <button class="mini-pill" data-cpreset="scurve">S-Curve</button>
+            <button class="mini-pill" data-cpreset="matte">Matte</button>
+            <button class="mini-pill" data-cpreset="punch">Punchy</button>
+          </div>
+        </div>
+        <div class="curve-canvas-wrap">
+          <canvas id="curveCanvas" width="320" height="168"></canvas>
+        </div>
+      </div>
+
+      <div id="panelPortrait" class="panel-view">
+        <div class="portrait-top-row">
+          <button id="btnAutoPortrait" class="pill-btn primary sm">✦ 1-Tap AI Portrait</button>
+          <div class="seg-group compact" id="inspectorModes">
+            <button class="seg-btn active" data-insp="normal">Photo</button>
+            <button class="seg-btn" data-insp="heatmap">Depth Heat</button>
+            <button class="seg-btn" data-insp="depth">3D Gray</button>
+            <button class="seg-btn" data-insp="matte">Edge Matte</button>
+          </div>
+        </div>
+
+        <div class="sub-tabs" id="portraitSubTabs">
+          <button class="sub-tab active" data-psub="bokeh">DSLR Bokeh</button>
+          <button class="sub-tab" data-psub="edge">Edge Precision</button>
+          <button class="sub-tab" data-psub="depth">3D Depth Map</button>
+          <button class="sub-tab" data-psub="refine">Refine Brush</button>
+        </div>
+
+        <div id="psubBokeh" class="psub-view active">
+          <div class="chip-row" id="bokehStyleChips"></div>
+          <div class="slider-grid compact" id="bokehSliders"></div>
+        </div>
+
+        <div id="psubEdge" class="psub-view">
+          <div class="slider-grid compact" id="edgeSliders"></div>
+        </div>
+
+        <div id="psubDepth" class="psub-view">
+          <div class="depth-hint">Tap anywhere on the photo to lock Rack Focus</div>
+          <div class="slider-grid compact" id="depthSliders"></div>
+        </div>
+
+        <div id="psubRefine" class="psub-view">
+          <div class="brush-bar">
+            <button id="btnRefineKeep" class="mini-pill active">Keep Subject (+)</button>
+            <button id="btnRefineBg" class="mini-pill">Erase to BG (-)</button>
+            <button id="btnRefineClear" class="mini-pill danger">Clear Strokes</button>
+          </div>
+          <div class="slider-grid compact" id="refineSliders"></div>
+        </div>
+      </div>
+
+      <div id="panelMask" class="panel-view">
+        <div class="mask-top-row">
+          <div class="chip-row" id="maskTypeChips"></div>
+          <div class="mask-actions">
+            <button id="btnMaskOverlay" class="mini-pill active">Red Overlay</button>
+            <button id="btnMaskInvert" class="mini-pill">Invert</button>
+            <button id="btnMaskClear" class="mini-pill danger">Clear</button>
+          </div>
+        </div>
+        <div class="slider-grid compact" id="maskSliders"></div>
+      </div>
+
+      <div id="panelOptics" class="panel-view">
+        <div class="slider-grid" id="opticsSliders"></div>
+      </div>
+
+      <div id="panelTransform" class="panel-view">
+        <div class="transform-actions">
+          <button class="mini-pill" id="btnRotLeft">↺ -90°</button>
+          <button class="mini-pill" id="btnRotRight">↻ +90°</button>
+          <button class="mini-pill" id="btnFlipH">⇄ Flip H</button>
+          <button class="mini-pill" id="btnFlipV">⇅ Flip V</button>
+          <button class="mini-pill danger" id="btnResetAll">Reset All</button>
+        </div>
+        <div class="chip-row" id="cropChips"></div>
+        <div class="slider-grid compact" id="transformSliders"></div>
+      </div>
+    </section>
+
+    <!-- Bottom Navigation Dock -->
+    <nav class="bottom-dock glass" id="bottomDock">
+      <button class="dock-btn active" data-tab="Presets"><span>✦</span><label>Presets</label></button>
+      <button class="dock-btn" data-tab="Light"><span>☀</span><label>Light</label></button>
+      <button class="dock-btn" data-tab="Color"><span>◐</span><label>Color</label></button>
+      <button class="dock-btn" data-tab="HSL"><span>◈</span><label>HSL</label></button>
+      <button class="dock-btn" data-tab="Curves"><span>∿</span><label>Curves</label></button>
+      <button class="dock-btn" data-tab="Portrait"><span>◎</span><label>Portrait</label></button>
+      <button class="dock-btn" data-tab="Mask"><span>◩</span><label>Masks</label></button>
+      <button class="dock-btn" data-tab="Optics"><span>✧</span><label>Optics</label></button>
+      <button class="dock-btn" data-tab="Transform"><span>⊞</span><label>Crop</label></button>
+    </nav>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-card glass">
+      <div class="modal-head">
+        <h2>Export Studio Image</h2>
+        <button id="btnCloseExport" class="icon-btn sm">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-row">
+          <label>Format</label>
+          <div class="seg-group full" id="exportFormatGroup">
+            <button class="seg-btn active" data-fmt="image/jpeg">JPG</button>
+            <button class="seg-btn" data-fmt="image/png">PNG</button>
+            <button class="seg-btn" data-fmt="image/x-adobe-dng">DNG</button>
+            <button class="seg-btn" data-fmt="image/webp">WebP</button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label>Resolution</label>
+          <div class="seg-group full" id="exportResGroup">
+            <button class="seg-btn active" data-res="0">Original</button>
+            <button class="seg-btn" data-res="3840">4K</button>
+            <button class="seg-btn" data-res="2048">2K</button>
+            <button class="seg-btn" data-res="1080">HD</button>
+          </div>
+        </div>
+
+        <div class="field-row" id="qualityRow">
+          <div class="slider-head">
+            <label>Quality</label>
+            <span id="exportQualityVal">92%</span>
+          </div>
+          <div class="chip-row compact-chips" id="qualityPresetRow">
+            <button class="mini-pill" data-q="100">Max 100%</button>
+            <button class="mini-pill active" data-q="92">High 92%</button>
+            <button class="mini-pill" data-q="80">Balanced 80%</button>
+            <button class="mini-pill" data-q="65">Compact 65%</button>
+          </div>
+          <input type="range" id="exportQuality" min="50" max="100" value="92" />
+        </div>
+
+        <div class="lossless-badge hidden" id="losslessBadge">
+          Lossless Uncompressed Format — Zero Compression Loss
+        </div>
+
+        <div class="export-meta" id="exportMeta">Original Resolution</div>
+
+        <div class="export-progress hidden" id="exportProgressWrap">
+          <div class="export-progress-track">
+            <div class="export-progress-fill" id="exportProgressFill" style="width:0%"></div>
+          </div>
+          <span class="export-progress-text" id="exportProgressText">Preparing...</span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="btnCancelExport" class="pill-btn ghost">Cancel</button>
+        <button id="btnConfirmExport" class="pill-btn primary">Save to Gallery</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*" hidden />
+
+  <!-- Optional MediaPipe Selfie Segmentation (graceful fallback built into engine.js if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous" async></script>
+  <script src="./js/engine.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

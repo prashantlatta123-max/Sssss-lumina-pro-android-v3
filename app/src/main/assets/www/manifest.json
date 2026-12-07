@@ -1,0 +1,11 @@
+{
+  "name": "Lumina Pro Studio \u2014 Photo Editor",
+  "short_name": "Lumina Pro",
+  "description": "Mobile-first DSLR Portrait, HSL, Tone Curves & Selective Masking Photo Editor",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050507",
+  "theme_color": "#050507",
+  "orientation": "portrait",
+  "icons": []
+}
